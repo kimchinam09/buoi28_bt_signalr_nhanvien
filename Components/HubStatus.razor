@@ -1,0 +1,17 @@
+<div class="d-flex gap-3 align-items-center mb-3">
+    <span class="badge fs-6 text-bg-success">Đang có @SoNguoiOnline người online</span>
+    @if (DangKetNoiLai)
+    {
+        <span class="badge fs-6 text-bg-warning">Đang kết nối lại…</span>
+    }
+</div>
+@if (Loi is not null)
+{
+    <div class="alert alert-danger">@Loi</div>
+}
+
+@code {
+    [Parameter] public int SoNguoiOnline { get; set; }
+    [Parameter] public bool DangKetNoiLai { get; set; }
+    [Parameter] public string? Loi { get; set; }
+}

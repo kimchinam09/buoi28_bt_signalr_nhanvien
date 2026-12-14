@@ -1,0 +1,16 @@
+<nav class="navbar navbar-expand navbar-dark bg-dark px-3">
+    <NavLink class="navbar-brand" href="/">Cybersoft</NavLink>
+    <ul class="navbar-nav">
+        <li class="nav-item dropdown">
+            @* Mở/đóng menu bằng C#, không cần bootstrap.js *@
+            <button class="nav-link dropdown-toggle btn btn-link" @onclick="() => moMenu = !moMenu">SignalR</button>
+            <div class="dropdown-menu @(moMenu ? "show" : "")" @onclick="() => moMenu = false">
+                <NavLink class="dropdown-item" href="/nhan-vien">CRUD Nhân viên</NavLink>
+            </div>
+        </li>
+    </ul>
+</nav>
+
+@code {
+    bool moMenu;
+}

@@ -1,0 +1,65 @@
+@* Form dùng chung cho trang Thêm và Sửa *@
+<EditForm Model="Model" OnValidSubmit="OnValidSubmit">
+    <DataAnnotationsValidator />
+    <fieldset disabled="@Khoa">
+        <div class="mb-3">
+            <label class="form-label">Mã nhân viên</label>
+            <InputNumber class="form-control" @bind-Value="Model.MaNhanVien" disabled="@KhoaMa" />
+            <ValidationMessage For="() => Model.MaNhanVien" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Tên nhân viên</label>
+            <input class="form-control" @bind="Model.TenNhanVien" @bind:event="oninput" @bind:after="ThayDoi" />
+            <ValidationMessage For="() => Model.TenNhanVien" />
+        </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Chức vụ</label>
+                <InputSelect class="form-select" @bind-Value="Model.ChucVu" @bind-Value:after="ChonChucVu">
+                    <option value="">-- Chọn chức vụ --</option>
+                    @foreach (var chucVu in NhanVienWSDTO.HeSoTheoChucVu.Keys)
+                    {
+                        <option value="@chucVu">@chucVu</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Model.ChucVu" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Hệ số chức vụ</label>
+                <input class="form-control" value="@Model.HeSoChucVu" readonly />
+            </div>
+        </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Lương cơ bản</label>
+                <InputNumber class="form-control" @bind-Value="Model.LuongCoBan" @bind-Value:after="ThayDoi" />
+                <ValidationMessage For="() => Model.LuongCoBan" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Số giờ làm trong tháng</label>
+                <InputNumber class="form-control" @bind-Value="Model.SoGioLamTrongThang" @bind-Value:after="ThayDoi" />
+                <ValidationMessage For="() => Model.SoGioLamTrongThang" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">@NutSubmit</button>
+        <NavLink class="btn btn-secondary ms-2" href="/nhan-vien">Quay lại</NavLink>
+    </fieldset>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public NhanVienWSDTO Model { get; set; } = default!;
+    [Parameter, EditorRequired] public string NutSubmit { get; set; } = "";
+    [Parameter] public bool KhoaMa { get; set; }
+    [Parameter] public bool Khoa { get; set; }
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+    [Parameter] public EventCallback OnThayDoi { get; set; }
+
+    Task ThayDoi() => OnThayDoi.InvokeAsync();
+
+    // Chọn chức vụ thì tự điền hệ số
+    Task ChonChucVu()
+    {
+        Model.HeSoChucVu = NhanVienWSDTO.HeSoTheoChucVu.GetValueOrDefault(Model.ChucVu);
+        return ThayDoi();
+    }
+}

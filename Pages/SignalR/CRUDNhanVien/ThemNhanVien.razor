@@ -1,0 +1,18 @@
+@page "/them-nhan-vien"
+@inherits NhanVienHubPage
+
+<PageTitle>Thêm nhân viên</PageTitle>
+<h3>Thêm nhân viên</h3>
+<HubStatus SoNguoiOnline="SoNguoiOnline" DangKetNoiLai="DangKetNoiLai" Loi="@Loi" />
+
+<NhanVienForm Model="nv" NutSubmit="Thêm" OnValidSubmit="Them" />
+
+@code {
+    readonly NhanVienWSDTO nv = new();
+
+    async Task Them()
+    {
+        if (await GoiLenh(nameof(NhanVienHub.InsertNhanVien), nv))
+            Nav.NavigateTo("/nhan-vien");
+    }
+}

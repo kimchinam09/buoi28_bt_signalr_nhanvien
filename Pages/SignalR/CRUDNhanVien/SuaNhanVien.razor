@@ -1,0 +1,58 @@
+@page "/sua-nhan-vien/{Ma:int}"
+@inherits NhanVienHubPage
+
+<PageTitle>Sửa nhân viên</PageTitle>
+<h3>Sửa nhân viên mã @Ma</h3>
+<HubStatus SoNguoiOnline="SoNguoiOnline" DangKetNoiLai="DangKetNoiLai" Loi="@Loi" />
+
+@if (khongTimThay)
+{
+    <div class="alert alert-warning">Không tìm thấy nhân viên mã @Ma</div>
+    <NavLink class="btn btn-secondary" href="/nhan-vien">Quay lại</NavLink>
+}
+else if (nv is null)
+{
+    <p>Đang tải...</p>
+}
+else
+{
+    @if (daBiXoa)
+    {
+        <div class="alert alert-danger">Nhân viên này đã bị xoá, không thể cập nhật.</div>
+    }
+    <NhanVienForm Model="nv" NutSubmit="Cập nhật" KhoaMa Khoa="daBiXoa" OnThayDoi="GuiBanNhap" OnValidSubmit="CapNhat" />
+}
+
+@code {
+    [Parameter] public int Ma { get; set; }
+
+    NhanVienWSDTO? nv;
+    bool khongTimThay;
+    bool daBiXoa;
+
+    // Hub gửi Clients.All nên chỉ nhận sự kiện đúng mã của trang này
+    protected override void DangKySuKien()
+    {
+        Nghe<NhanVienWSDTO>(NhanVienEvents.ReceiveNhanVien, data =>
+        {
+            if (data.MaNhanVien == Ma) nv = data;
+        });
+        Nghe<string, NhanVienWSDTO>(NhanVienEvents.ReceiveEditingNhanVien, (connId, data) =>
+        {
+            // Bỏ qua bản nháp của chính mình, nếu không chữ sẽ bị nhảy khi gõ nhanh
+            if (connId != Hub!.ConnectionId && data.MaNhanVien == Ma) nv = data;
+        });
+        Nghe<int>(NhanVienEvents.NhanVienNotFound, ma => khongTimThay |= ma == Ma);
+        Nghe<int>(NhanVienEvents.NhanVienDeleted, ma => daBiXoa |= ma == Ma);
+    }
+
+    protected override Task SauKhiKetNoi() => Hub!.InvokeAsync(nameof(NhanVienHub.GetNhanVienById), Ma);
+
+    Task GuiBanNhap() => Hub!.InvokeAsync(nameof(NhanVienHub.EditingNhanVien), nv);
+
+    async Task CapNhat()
+    {
+        if (await GoiLenh(nameof(NhanVienHub.UpdateNhanVien), nv!))
+            Nav.NavigateTo("/nhan-vien");
+    }
+}

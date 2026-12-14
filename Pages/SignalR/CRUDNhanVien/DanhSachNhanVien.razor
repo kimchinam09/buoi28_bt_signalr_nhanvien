@@ -1,0 +1,105 @@
+@page "/nhan-vien"
+@using System.Globalization
+@inherits NhanVienHubPage
+
+<PageTitle>Danh sách nhân viên</PageTitle>
+<h3>Danh sách nhân viên</h3>
+<HubStatus SoNguoiOnline="SoNguoiOnline" DangKetNoiLai="DangKetNoiLai" Loi="@Loi" />
+
+<div class="row g-2 mb-3">
+    <div class="col">
+        <input class="form-control" placeholder="Tìm theo tên..." @bind="tuKhoa" @bind:event="oninput" />
+    </div>
+    <div class="col">
+        <select class="form-select" @bind="xepLoaiLoc">
+            <option value="">Tất cả xếp loại</option>
+            @foreach (var xepLoai in CacXepLoai)
+            {
+                <option value="@xepLoai">@xepLoai</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <NavLink class="btn btn-success" href="/them-nhan-vien">+ Thêm nhân viên</NavLink>
+    </div>
+</div>
+
+<table class="table table-bordered table-hover align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Mã</th>
+            <th>Tên</th>
+            <th>Chức vụ</th>
+            <th>Lương cơ bản</th>
+            <th>Giờ làm</th>
+            <th>Tổng lương</th>
+            <th>Xếp loại</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var nv in DanhSachLoc)
+        {
+            <tr>
+                <td>@nv.MaNhanVien</td>
+                <td>@nv.TenNhanVien</td>
+                <td>@nv.ChucVu</td>
+                <td>@TienVnd(nv.LuongCoBan)</td>
+                <td>@nv.SoGioLamTrongThang</td>
+                <td>@TienVnd(TongLuong(nv))</td>
+                <td>@XepLoai(nv)</td>
+                <td class="text-nowrap">
+                    <NavLink class="btn btn-outline-primary btn-sm" href="@($"/sua-nhan-vien/{nv.MaNhanVien}")">Sửa</NavLink>
+                    @* Xác nhận xoá bằng C#, không cần JS confirm() *@
+                    @if (maDangXoa == nv.MaNhanVien)
+                    {
+                        <button class="btn btn-danger btn-sm" @onclick="() => Xoa(nv.MaNhanVien)">Chắc chắn xoá?</button>
+                        <button class="btn btn-light btn-sm" @onclick="() => maDangXoa = null">Huỷ</button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-danger btn-sm" @onclick="() => maDangXoa = nv.MaNhanVien">Xoá</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    static readonly CultureInfo Vi = new("vi-VN");
+    static readonly string[] CacXepLoai = ["Xuất sắc", "Giỏi", "Khá", "Trung bình"];
+
+    NhanVienWSDTO[] danhSach = [];
+    string tuKhoa = "";
+    string xepLoaiLoc = "";
+    int? maDangXoa;
+
+    // Tìm kiếm bằng LINQ trên mảng đã nhận, không gọi lại API
+    IEnumerable<NhanVienWSDTO> DanhSachLoc => danhSach
+        .Where(nv => nv.TenNhanVien.Contains(tuKhoa.Trim(), StringComparison.CurrentCultureIgnoreCase))
+        .Where(nv => xepLoaiLoc == "" || XepLoai(nv) == xepLoaiLoc);
+
+    protected override void DangKySuKien() =>
+        Nghe<NhanVienWSDTO[]>(NhanVienEvents.ReceiveAllNhanVien, ds => danhSach = ds);
+
+    protected override Task SauKhiKetNoi() => Hub!.InvokeAsync(nameof(NhanVienHub.GetAllNhanVien));
+
+    static double TongLuong(NhanVienWSDTO nv) => nv.LuongCoBan * nv.HeSoChucVu;
+
+    static string TienVnd(double soTien) => soTien.ToString("N0", Vi) + " đ";
+
+    static string XepLoai(NhanVienWSDTO nv) => nv.SoGioLamTrongThang switch
+    {
+        >= 120 => "Xuất sắc",
+        >= 100 => "Giỏi",
+        >= 80 => "Khá",
+        _ => "Trung bình",
+    };
+
+    async Task Xoa(int ma)
+    {
+        maDangXoa = null;
+        await GoiLenh(nameof(NhanVienHub.DeleteNhanVien), ma);
+    }
+}
